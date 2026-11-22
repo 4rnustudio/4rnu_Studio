@@ -1,0 +1,1253 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4RNU StudioO — Mundo interactivo</title>
+<meta name="description" content="Portafolio 3D interactivo de 4RNU Studio: explora el mundo, haz clic en cada trabajo y cotiza tu proyecto.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070a0e;
+  --panel:rgba(12,16,22,.66);
+  --ink:#e8ebef;
+  --muted:#9aa4ae;
+  --line:rgba(255,255,255,.1);
+  --accent:#cf8a4a;
+  --accent-strong:#e0a364;
+  --on:#171009;
+  --hf:'Space Grotesk','Inter',system-ui,sans-serif;
+  --bf:'Inter',system-ui,-apple-system,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:400 15.5px/1.6 var(--bf);
+  -webkit-font-smoothing:antialiased;overflow:hidden;
+}
+a{color:inherit}
+img{max-width:100%;display:block}
+
+/* Lienzo del mundo (fondo) */
+#mundo{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;cursor:grab}
+#mundo:active{cursor:grabbing}
+
+/* Capa de la interfaz */
+.ui{position:fixed;inset:0;z-index:10;pointer-events:none}
+.ui > *{pointer-events:auto}
+
+/* ---------- Header ---------- */
+header{
+  position:absolute;top:0;left:0;right:0;
+  display:flex;align-items:center;gap:18px;
+  padding:12px clamp(16px,4vw,36px);
+  background:linear-gradient(180deg,rgba(7,10,14,.85),rgba(7,10,14,0));
+}
+.brand{display:flex;align-items:center;text-decoration:none;line-height:0}
+.brand .mark{display:block;background:#151b21;padding:6px 9px;border-radius:11px;border:1px solid var(--line);line-height:0;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.brand .mark img{height:50px;width:auto}
+header nav{margin-left:auto;display:flex;gap:6px;align-items:center}
+.pill{
+  padding:9px 15px;border-radius:999px;border:1px solid var(--line);
+  background:rgba(255,255,255,.05);color:var(--muted);font:500 13.5px var(--bf);
+  text-decoration:none;cursor:pointer;transition:all .15s;
+}
+.pill:hover{color:var(--ink);border-color:rgba(255,255,255,.25)}
+.socials{display:flex;gap:7px}
+.icon-btn{
+  display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;
+  border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);
+  transition:all .15s;text-decoration:none;
+}
+.icon-btn svg{width:18px;height:18px}
+.icon-btn img{width:19px;height:19px;object-fit:contain;display:block}
+.icon-btn:hover{background:var(--accent);color:var(--on);border-color:var(--accent)}
+
+/* ---------- Panel de presentación (hero) ---------- */
+.hero{
+  position:absolute;left:clamp(16px,4vw,36px);top:50%;transform:translateY(-50%);
+  max-width:430px;padding:26px 28px;border-radius:20px;
+  background:var(--panel);border:1px solid var(--line);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 24px 60px rgba(0,0,0,.5);
+}
+.eyebrow{font:600 11px var(--bf);letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin:0 0 12px}
+.hero h1{font:700 clamp(28px,4vw,46px)/1.08 var(--hf);letter-spacing:-.015em;margin:0 0 14px}
+.hero h1 .hl{color:var(--accent)}
+.hero .lead{margin:0 0 20px;color:var(--muted);font-size:15px}
+.stats{display:flex;gap:26px;flex-wrap:wrap;margin:0 0 22px}
+.stat .n{font:700 clamp(20px,2.6vw,30px)/1 var(--hf)}
+.stat .l{font:500 10.5px var(--bf);color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-top:4px}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:11px;
+  font:600 14px/1.2 var(--bf);text-decoration:none;border:1px solid var(--line);
+  background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer;transition:all .15s;
+}
+.btn:hover{transform:translateY(-2px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.btn.primary:hover{background:var(--accent-strong)}
+.btn svg{width:17px;height:17px}
+
+/* ---------- Filtros de categoría ---------- */
+.filtros{
+  position:absolute;left:50%;bottom:74px;transform:translateX(-50%);
+  display:flex;gap:6px;flex-wrap:wrap;justify-content:center;
+  max-width:88vw;
+}
+.chip{
+  padding:6px 11px;border-radius:999px;border:1px solid var(--line);
+  background:rgba(12,16,22,.7);backdrop-filter:blur(8px);color:var(--muted);
+  font:600 11.5px var(--bf);cursor:pointer;transition:all .15s;
+}
+.chip:hover{color:var(--ink);border-color:rgba(255,255,255,.28)}
+.chip.active{color:#0b0e12;border-color:transparent}
+
+/* ---------- Pista inferior ---------- */
+.hint{
+  position:absolute;left:50%;bottom:12px;transform:translateX(-50%);
+  color:var(--muted);font:500 12px var(--bf);letter-spacing:.04em;text-align:center;
+  background:rgba(12,16,22,.6);backdrop-filter:blur(6px);padding:8px 14px;border-radius:999px;
+}
+
+/* ---------- Barra lateral (3D) ---------- */
+.side-rail{
+  position:absolute;right:14px;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:11px;
+}
+.rail-btn,.rail-cta{
+  display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;
+  text-decoration:none;color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.3),0 8px 18px rgba(0,0,0,.5);
+  transition:transform .12s,filter .15s,box-shadow .12s;
+}
+.rail-btn{width:46px;height:46px;border-radius:13px}
+.rail-btn svg{width:21px;height:21px}
+.rail-btn.ig{background:linear-gradient(45deg,#f09433,#e6683c 30%,#dc2743 60%,#cc2366 80%,#bc1888)}
+.rail-btn.vg,.rail-btn.fl{background:rgba(255,255,255,.1)}
+.rail-btn img{width:26px;height:26px;object-fit:contain;display:block}
+.rail-cta{
+  flex-direction:column;gap:5px;padding:11px 10px;border-radius:13px;
+  background:linear-gradient(180deg,#f2bd80,#cf8a4a 55%,#a9662f);color:#171009;
+  font:700 11px/1.1 var(--bf);letter-spacing:.02em;
+}
+.rail-cta svg{width:20px;height:20px}
+.rail-btn:hover,.rail-cta:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.rail-btn:active,.rail-cta:active{transform:translateY(1px);box-shadow:inset 0 2px 5px rgba(0,0,0,.4),0 3px 8px rgba(0,0,0,.5)}
+
+/* ---------- Tooltip (nombre al pasar el cursor) ---------- */
+.tooltip{
+  position:fixed;z-index:40;pointer-events:none;padding:6px 11px;border-radius:8px;
+  background:rgba(12,16,22,.9);border:1px solid var(--line);color:var(--ink);
+  font:600 12.5px var(--bf);white-space:nowrap;display:none;
+}
+
+/* ---------- Modales ---------- */
+.backdrop{
+  position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+  background:rgba(4,6,9,.7);backdrop-filter:blur(6px);padding:18px;
+}
+.backdrop[hidden]{display:none}
+/* El visor de obra y de modelo van SIEMPRE por encima de los demás popups */
+#modal-obra, #modal-modelo { z-index: 70; }
+.modal{
+  position:relative;width:min(920px,100%);max-height:92vh;overflow:auto;
+  background:#10151b;border:1px solid var(--line);border-radius:20px;
+  box-shadow:0 40px 100px rgba(0,0,0,.6);
+}
+.modal-close{
+  position:absolute;top:14px;right:14px;z-index:5;width:40px;height:40px;border-radius:10px;
+  border:1px solid var(--line);background:rgba(0,0,0,.4);color:var(--ink);font-size:20px;
+  cursor:pointer;line-height:1;
+}
+.modal-close:hover{background:var(--accent);color:var(--on)}
+.modal-grid{display:grid;grid-template-columns:1fr;gap:0}
+@media(min-width:720px){.modal-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+.modal-media{background:#05070a;display:flex;align-items:center;justify-content:center;min-height:240px}
+.modal-media img,.modal-media video{width:100%;max-height:70vh;object-fit:contain;display:block}
+.modal-body{padding:26px 28px}
+.badge{display:inline-block;padding:4px 11px;border-radius:999px;font:600 11px var(--bf);letter-spacing:.1em;text-transform:uppercase;color:#0b0e12}
+.modal-body h3{font:700 26px/1.1 var(--hf);margin:12px 0 8px}
+.modal-body p{color:var(--muted);margin:0 0 20px;font-size:14.5px}
+.modal-section{padding:26px 30px}
+.modal-section h2{font:700 24px/1.1 var(--hf);margin:0 0 14px}
+.servicio{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;background:rgba(255,255,255,.03)}
+.servicio b{font:600 15px var(--hf)}
+.servicio span{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}
+.tools{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0 0}
+.tool{padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.04);font:500 13px var(--bf)}
+.contact-links{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.contact-links a{
+  display:inline-flex;align-items:center;gap:8px;padding:11px 15px;border-radius:10px;
+  font:600 13.5px var(--bf);text-decoration:none;border:1px solid var(--line-strong, rgba(255,255,255,.18));
+  color:var(--ink);transition:all .15s;
+}
+.contact-links a svg{width:17px;height:17px}
+.contact-links a:hover{transform:translateY(-2px)}
+.contact-links a.ig:hover{background:#e1306c;border-color:#e1306c;color:#fff}
+.contact-links a.fl:hover{background:#0d6efd;border-color:#0d6efd;color:#fff}
+.contact-links a.vg:hover{background:#7c5cff;border-color:#7c5cff;color:#fff}
+.contact-links a.dm{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.contact-links a.dm:hover{background:var(--accent-strong)}
+.contact-links button{
+  display:inline-flex;align-items:center;gap:8px;padding:11px 15px;border-radius:10px;
+  font:600 13.5px var(--bf);border:1px solid rgba(255,255,255,.18);
+  color:var(--ink);background:transparent;cursor:pointer;transition:all .15s;
+}
+.contact-links button svg{width:17px;height:17px}
+.contact-links button:hover{transform:translateY(-2px)}
+.contact-links button.dm{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.contact-links button.dm:hover{background:var(--accent-strong)}
+
+/* ---------- Visor de modelo 3D ---------- */
+.model-wrap{position:relative;width:min(960px,100%);height:min(78vh,680px);background:#05070a;border-radius:18px;overflow:hidden}
+.model-wrap canvas{position:absolute;inset:0;width:100%;height:100%}
+.model-wrap .glb-hint{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font:500 13px var(--bf)}
+.model-wrap .glb-hint.oculto{display:none}
+
+/* ---------- Logos de software (esquina inferior derecha) ---------- */
+.logos-corner{
+  position:absolute;right:14px;bottom:16px;
+  display:flex;gap:9px;align-items:center;
+}
+.logo-chip{
+  display:flex;align-items:center;justify-content:center;
+  width:54px;height:54px;padding:9px;border-radius:12px;
+  background:rgba(255,255,255,.06);border:1px solid var(--line);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  transition:transform .15s,background .2s;
+}
+.logo-chip:hover{transform:translateY(-2px);background:rgba(255,255,255,.1)}
+.logo-chip img{width:100%;height:100%;object-fit:contain;display:block}
+
+/* ---------- Control de música de fondo (botón + volumen) ---------- */
+.music-ctl{
+  position:absolute;left:14px;bottom:6px;
+  display:flex;align-items:center;gap:8px;
+  background:rgba(12,16,22,.72);border:1px solid var(--line);border-radius:14px;
+  padding:7px 9px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.music-btn{
+  width:32px;height:32px;border-radius:9px;border:1px solid var(--line);
+  background:rgba(255,255,255,.06);color:var(--ink);font-size:15px;cursor:pointer;
+  line-height:1;flex:0 0 auto;transition:all .15s;
+}
+.music-btn:hover{background:rgba(255,255,255,.12)}
+.music-btn.on{background:var(--accent);color:var(--on);border-color:var(--accent);animation:pulso 1.6s infinite}
+.music-vol{width:76px;accent-color:var(--accent);cursor:pointer}
+@keyframes pulso{0%,100%{box-shadow:0 0 0 0 rgba(207,138,74,.5)}50%{box-shadow:0 0 0 10px rgba(207,138,74,0)}}
+
+/* ---------- Popup de categoría ---------- */
+.categoria-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:0 28px 28px}
+.cat-item{
+  position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  background:rgba(255,255,255,.04);cursor:pointer;font:inherit;padding:0;aspect-ratio:1;
+  display:flex;align-items:center;justify-content:center;color:var(--ink);
+  transition:transform .15s,border-color .15s;
+}
+.cat-item:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.3)}
+.cat-item img,.cat-item video{width:100%;height:100%;object-fit:cover;display:block}
+.cat-item .pico{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#fff;background:rgba(0,0,0,.22)}
+.cat-item .pico svg{width:34px;height:34px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+
+/* ---------- Responsive ---------- */
+@media(max-width:900px){
+  body{overflow:hidden}
+  #mundo{position:fixed}
+  header{padding:8px clamp(14px,5vw,20px)}
+  .brand .mark img{height:40px}
+  /* Hero compacto arriba, dejando ver el mundo */
+  .hero{
+    position:absolute;left:10px;right:10px;top:72px;bottom:auto;transform:none;
+    max-width:none;padding:14px 16px;border-radius:16px;
+  }
+  .hero .eyebrow{margin-bottom:6px}
+  .hero h1{font-size:22px;line-height:1.12;margin:0 0 8px}
+  .hero .lead{display:none}
+  .hero .stats{display:none}
+  .hero .acts{gap:8px}
+  .btn{padding:10px 14px;font-size:13px}
+  /* Filtros: franja horizontal desplazable abajo */
+  .filtros{
+    position:absolute;left:0;right:0;bottom:80px;transform:none;
+    flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;
+    padding:0 10px;gap:6px;-webkit-overflow-scrolling:touch;
+  }
+  .chip{flex:0 0 auto;white-space:nowrap}
+  /* Barra lateral -> solo el botón Cotizar abajo */
+  .side-rail{bottom:12px;left:56px;right:auto;transform:none;top:auto;flex-direction:row;background:rgba(12,16,22,.75);padding:7px 9px;border-radius:16px;border:1px solid var(--line)}
+  .side-rail .rail-btn{display:none}
+  .rail-cta{flex-direction:row;gap:6px;padding:9px 11px}
+  .hint{display:none}
+  header nav{display:none}
+  header .socials{display:flex;margin-left:auto;gap:6px}
+  .logos-corner{display:none}
+  .music-ctl{bottom:12px;left:8px;padding:6px}
+  .music-vol{display:none}
+}
+
+/* ---------- Selector de idioma (popup inicial) ---------- */
+.idioma-pop{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(7,10,14,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.idioma-pop[hidden]{display:none}
+.idioma-box{width:min(420px,100%);padding:30px 28px;border-radius:20px;text-align:center;background:var(--panel);border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.idioma-box h2{margin:0 0 4px;font:700 22px/1.2 var(--hf)}
+.idioma-box p{margin:0 0 20px;color:var(--muted);font-size:14.5px}
+.idioma-btns{display:flex;gap:12px}
+.idioma-btns button{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:600 16px var(--bf);cursor:pointer;transition:all .15s}
+.idioma-btns button b{font:700 13px var(--hf);letter-spacing:.12em;color:var(--accent-strong)}
+.idioma-btns button:hover,.idioma-btns button:focus-visible{background:var(--accent);color:var(--on);border-color:var(--accent);outline:none}
+.idioma-btns button:hover b,.idioma-btns button:focus-visible b{color:var(--on)}
+</style>
+</head>
+<body>
+
+<canvas id="mundo" aria-label="Mundo interactivo con los trabajos de 4RNU Studio" data-t-aria-label="mundo_aria"></canvas>
+
+<div class="ui">
+
+  <!-- Header -->
+  <header>
+    <a class="brand" href="#" aria-label="4RNU Studio">
+      <span class="mark"><img src="assets/img/logo.png" alt="Logotipo de 4RNU Studio" data-t-alt="logo_alt"></span>
+    </a>
+    <nav>
+      <button class="pill" data-info="servicios"><span data-t="nav_servicios">Servicios</span></button>
+      <button class="pill" data-info="sobre-mi"><span data-t="nav_sobre_mi">Sobre mí</span></button>
+      <button class="pill" data-info="contacto"><span data-t="contacto">Contacto</span></button>
+      <button class="pill" id="btn-idioma" type="button" aria-label="Cambiar idioma / Change language">EN</button>
+    </nav>
+    <div class="socials">
+      <a class="icon-btn" href="https://www.instagram.com/4rnu.studio/?hl=en" target="_blank" rel="noopener" aria-label="Instagram">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.6" cy="6.4" r="1.15" fill="currentColor" stroke="none"/></svg>
+      </a>
+      <a class="icon-btn" href="https://www.freelancer.com/u/ArnuStudio" target="_blank" rel="noopener" aria-label="Freelancer.com">
+        <img src="assets/Logos/Freelancer.png" alt="Freelancer.com">
+      </a>
+      <a class="icon-btn" href="https://vgen.co/4rnuStudio" target="_blank" rel="noopener" aria-label="VGen">
+        <img src="assets/Logos/Vgen.png" alt="VGen">
+      </a>
+    </div>
+  </header>
+
+  <!-- Presentación -->
+  <div class="hero" id="hero">
+    <div class="eyebrow" id="hero-eyebrow">4RNU Studio · Generalista 3D</div>
+    <h1 id="hero-titulo" data-t-html="hero_titulo">Modelado <span class="hl">3D</span> para juegos y proyectos visuales</h1>
+    <p class="lead" id="hero-sub" data-t="hero_sub"></p>
+    <div class="stats" id="hero-stats"></div>
+    <div class="acts">
+      <button class="btn primary" id="btn-cotizar" type="button" data-cotizar>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 8h12l1 13H5L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+        <span data-t="btn_cotizar">Cotizar un proyecto</span>
+      </button>
+      <button class="btn" id="btn-info">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M12 12v4"/></svg>
+        <span data-t="btn_info">Ver información</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <div class="filtros" id="filtros"></div>
+
+  <!-- Pista -->
+  <div class="hint"><span data-t="pista">🖱️ Arrastra para girar · rueda para zoom · clic derecho para moverte · clic en una pieza para ampliarla</span></div>
+
+  <!-- Control de música de fondo -->
+  <div class="music-ctl" id="music-ctl">
+    <button class="music-btn" id="music-btn" type="button" aria-label="Música de fondo" data-t-aria-label="musica" title="Música de fondo" data-t-title="musica">🎵</button>
+    <input class="music-vol" id="music-vol" type="range" min="0" max="1" step="0.05" value="0.5" aria-label="Volumen de la música" data-t-aria-label="volumen">
+  </div>
+
+  <!-- Barra lateral -->
+  <aside class="side-rail" aria-label="Redes sociales y pedidos" data-t-aria-label="redes_pedidos">
+    <button class="rail-cta" type="button" data-cotizar title="Cotizar / Hacer pedido" data-t-title="cotizar_hacer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l1 13H5L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+      <span><span data-t="cotizar_corto">Cotizar</span></span>
+    </button>
+    <a class="rail-btn ig" href="https://www.instagram.com/4rnu.studio/?hl=en" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.6" cy="6.4" r="1.15" fill="currentColor" stroke="none"/></svg>
+    </a>
+    <a class="rail-btn vg" href="https://vgen.co/4rnuStudio" target="_blank" rel="noopener" aria-label="VGen" title="VGen">
+      <img src="assets/Logos/Vgen.png" alt="VGen">
+    </a>
+    <a class="rail-btn fl" href="https://www.freelancer.com/u/ArnuStudio" target="_blank" rel="noopener" aria-label="Freelancer.com" title="Freelancer.com">
+      <img src="assets/Logos/Freelancer.png" alt="Freelancer.com">
+    </a>
+  </aside>
+
+  <!-- Logos de software (esquina inferior derecha) -->
+  <div class="logos-corner" id="logos-corner"></div>
+
+</div>
+
+<!-- Tooltip -->
+<div class="tooltip" id="tooltip"></div>
+
+<!-- Modal de obra -->
+<div class="backdrop" id="modal-obra" hidden>
+  <div class="modal">
+    <button class="modal-close" data-close aria-label="Cerrar" data-t-aria-label="cerrar">✕</button>
+    <div class="modal-grid">
+      <div class="modal-media" id="obra-media"></div>
+      <div class="modal-body">
+        <span class="badge" id="obra-cat"></span>
+        <h3 id="obra-titulo"></h3>
+        <p id="obra-desc"></p>
+        <button class="btn primary" id="obra-cotizar" type="button" data-cotizar><span data-t="cotizar_pieza">Cotizar esta pieza</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal para cotizar (elige canal) -->
+<div class="backdrop" id="modal-cotizar" hidden>
+  <div class="modal" style="max-width:440px">
+    <button class="modal-close" data-close aria-label="Cerrar" data-t-aria-label="cerrar">✕</button>
+    <div class="modal-section">
+      <h2 style="font:700 22px/1.1 var(--hf);margin:0 0 6px"><span data-t="contactar_tit">¿Cómo quieres contactar?</span></h2>
+      <p style="color:var(--muted);margin:0 0 18px;font-size:14.5px"><span data-t="contactar_sub">Elige el canal que prefieras para cotizar tu proyecto.</span></p>
+      <div class="contact-links" id="cotizar-links" style="flex-direction:column;align-items:stretch"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de categoría -->
+<div class="backdrop" id="modal-categoria" hidden>
+  <div class="modal">
+    <button class="modal-close" data-close aria-label="Cerrar" data-t-aria-label="cerrar">✕</button>
+    <div class="modal-section" style="padding-bottom:14px">
+      <h2 id="categoria-titulo"></h2>
+      <p style="color:var(--muted)" id="categoria-desc"></p>
+    </div>
+    <div class="categoria-grid" id="categoria-grid"></div>
+  </div>
+</div>
+
+<!-- Modal de información -->
+<div class="backdrop" id="modal-info" hidden>
+  <div class="modal">
+    <button class="modal-close" data-close aria-label="Cerrar" data-t-aria-label="cerrar">✕</button>
+    <div class="modal-section" id="info-servicios">
+      <h2><span data-t="especialidades">Especialidades</span></h2>
+      <div id="lista-servicios"></div>
+    </div>
+    <div class="modal-section" id="info-sobre-mi">
+      <h2><span data-t="info_generalista">Un generalista, todo el proceso</span></h2>
+      <p style="color:var(--muted)" id="info-bio" data-t="bio"></p>
+      <div class="tools" id="info-tools"></div>
+    </div>
+    <div class="modal-section" id="info-contacto">
+      <h2><span data-t="contacto">Contacto</span></h2>
+      <p style="color:var(--muted)"><span data-t="info_contacto">Escríbeme con una descripción de tu proyecto y tus referencias. Te respondo con una propuesta de alcance, tiempos y costos.</span></p>
+      <div class="contact-links" id="info-links"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de modelo 3D -->
+<div class="backdrop" id="modal-modelo" hidden>
+  <div class="model-wrap">
+    <button class="modal-close" data-close aria-label="Cerrar" data-t-aria-label="cerrar">✕</button>
+    <canvas id="modelo-canvas"></canvas>
+    <span class="glb-hint" id="modelo-hint"><span data-t="modelo_cargando">Cargando modelo 3D…</span></span>
+  </div>
+</div>
+
+<!-- Selector de idioma (aparece al abrir la página) -->
+<noscript><style>.idioma-pop{display:none}</style></noscript>
+<div class="idioma-pop" id="idioma-pop" role="dialog" aria-modal="true" aria-labelledby="idioma-tit">
+  <div class="idioma-box">
+    <h2 id="idioma-tit">Elige tu idioma</h2>
+    <p>Choose your language</p>
+    <div class="idioma-btns">
+      <button type="button" data-lang="es"><b>ES</b>Español</button>
+      <button type="button" data-lang="en"><b>EN</b>English</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/* ============================================================
+   4RNU STUDIO · MUNDO INTERACTIVO
+   ============================================================
+   ⚠️  EDITA SOLO ESTE OBJETO "CONFIG" PARA CAMBIAR / AGREGAR CONTENIDO.
+   ------------------------------------------------------------
+   trabajos: cada elemento es un "slot" del mundo.
+     tipo  = "imagen" | "video" | "modelo"
+     src   = ruta del archivo
+     poster= portada (solo videos)
+     cat   = Animación | Entornos | Personajes | Props | Planos
+     titulo (opcional) y desc (opcional)
+   ============================================================ */
+const CONFIG = {
+  marca: "4RNU Studio",
+  // Los textos (lema, título, descripciones, bio...) se editan en la lista TEXTOS, más abajo.
+  hero: {
+    stats: [["3+", "stat_anios"], ["5", "especialidades"], ["100%", "stat_original"]],   // número + clave del texto
+  },
+  herramientas: ["Blender", "Unreal Engine", "Unity", "Substance Painter", "Marvelous Designer"],
+  servicios: [
+    { nombre: "Animación", color: "#ffd166" },
+    { nombre: "Entornos", color: "#4faea4" },
+    { nombre: "Personajes", color: "#c77dff" },
+    { nombre: "Props", color: "#ff8c42" },
+    { nombre: "Arquitectura", color: "#22d3ee" },
+  ],
+  redes: {
+    instagram: "https://www.instagram.com/4rnu.studio/?hl=en",
+    dm: "https://ig.me/m/4rnu.studio",
+    email: "mailto:4rnu.studio@gmail.com",
+    whatsapp: "https://wa.me/584127078557?text=Env%C3%ADa%20un%20mensaje%20a%204RNU%20Studio%203D",
+    freelancer: "https://www.freelancer.com/u/ArnuStudio",
+    vgen: "https://vgen.co/4rnuStudio",
+  },
+  musica: "assets/musica/13. Daily Life (online-audio-converter.com).mp3",   // ← ruta de tu música de fondo (ej: "assets/musica/Chill.mp3"). Vacío = sin música
+  volumenMusica: 0.5, // ← volumen inicial de la música (0 a 1)
+  logo3d: "assets/models/Splash.glb",
+  logoEscala: 7,      // ← tamaño del logo 3D (sube el número para agrandarlo)
+  pantallasY: 9,      // ← altura de las pantallas de video (sube para que floten más arriba)
+  pantallasVideo: 6,  // ← cuántas pantallas de video flotantes mostrar
+  tamanoCuadros: 3.3, // ← tamaño de los cuadros de imágenes (sube para agrandarlos)
+  logos: [
+    "assets/Logos/Blender--Streamline-Svg-Logos(1).png",
+    "assets/Logos/Epic-Games-Logo--Streamline-Logos.png",
+  ],
+  trabajos: [
+    { tipo: "imagen", src: "assets/img/01.jpg", cat: "Entornos" },
+    { tipo: "imagen", src: "assets/img/02.jpg", cat: "Personajes" },
+    { tipo: "imagen", src: "assets/img/03.jpg", cat: "Props" },
+    { tipo: "imagen", src: "assets/img/04.jpg", cat: "Props" },
+    { tipo: "imagen", src: "assets/img/05.jpg", cat: "Entornos" },
+    { tipo: "imagen", src: "assets/img/06.jpg", cat: "Personajes" },
+    { tipo: "imagen", src: "assets/img/07.jpg", cat: "Props" },
+    { tipo: "imagen", src: "assets/img/08.jpg", cat: "Entornos" },
+    { tipo: "imagen", src: "assets/img/09.jpg", cat: "Personajes" },
+    { tipo: "imagen", src: "assets/img/10.jpg", cat: "Props" },
+    { tipo: "imagen", src: "assets/img/11.jpg", cat: "Props" },
+    { tipo: "imagen", src: "assets/img/12.jpg", cat: "Entornos" },
+    { tipo: "imagen", src: "assets/img/13.jpg", cat: "Personajes" },
+    { tipo: "imagen", src: "assets/img/14.jpg", cat: "Props" },
+    { tipo: "imagen", src: "assets/img/15.jpg", cat: "Personajes" },
+    { tipo: "imagen", src: "assets/img/16.jpg", cat: "Entornos" },
+    { tipo: "imagen", src: "assets/img/17.jpg", cat: "Entornos" },
+    { tipo: "imagen", src: "assets/img/18.jpg", cat: "Entornos" },
+    { tipo: "imagen", src: "assets/img/19.jpg"},
+    { tipo: "imagen", src: "assets/img/20.jpg"},
+    { tipo: "imagen", src: "assets/img/21.jpg"},
+    { tipo: "imagen", src: "assets/img/22.jpg"},
+    { tipo: "imagen", src: "assets/img/23.jpg"},
+    { tipo: "imagen", src: "assets/img/24.jpg"},
+    { tipo: "imagen", src: "assets/img/25.png"},
+    { tipo: "imagen", src: "assets/img/26.png"},
+    { tipo: "imagen", src: "assets/img/27.png"},
+    { tipo: "imagen", src: "assets/img/28.png"},
+    { tipo: "imagen", src: "assets/img/29.png"},
+    { tipo: "imagen", src: "assets/img/30.png"},
+    { tipo: "imagen", src: "assets/img/31.png"},
+    { tipo: "imagen", src: "assets/img/32.png"},
+    { tipo: "imagen", src: "assets/img/33.png"},
+    { tipo: "imagen", src: "assets/img/34.png"},
+    { tipo: "imagen", src: "assets/img/35.png"},
+    { tipo: "imagen", src: "assets/img/36.png"},
+    { tipo: "imagen", src: "assets/img/37.png"},
+    { tipo: "imagen", src: "assets/img/38.png"},
+    { tipo: "imagen", src: "assets/img/39.png"},
+    { tipo: "imagen", src: "assets/img/40.png"},
+    { tipo: "imagen", src: "assets/img/41.png"},
+    { tipo: "imagen", src: "assets/img/42.png"},
+    { tipo: "imagen", src: "assets/img/43.png"},
+    { tipo: "imagen", src: "assets/img/44.png"},
+    { tipo: "imagen", src: "assets/img/45.png"},
+    { tipo: "imagen", src: "assets/img/46.png"},
+    { tipo: "imagen", src: "assets/img/47.png"},
+    { tipo: "imagen", src: "assets/img/48.png"},
+    { tipo: "imagen", src: "assets/img/49.png"},
+    { tipo: "imagen", src: "assets/img/50.png"},
+    { tipo: "imagen", src: "assets/img/51.png"},
+    { tipo: "imagen", src: "assets/img/52.png"},
+    { tipo: "imagen", src: "assets/img/53.png"},
+    { tipo: "imagen", src: "assets/img/54.png"},
+    { tipo: "imagen", src: "assets/img/55.png"},
+    { tipo: "imagen", src: "assets/img/56.png"},
+    { tipo: "imagen", src: "assets/img/57.png"},
+    { tipo: "imagen", src: "assets/img/58.png"},
+    { tipo: "imagen", src: "assets/img/59.png"},
+    { tipo: "imagen", src: "assets/img/60.png"},
+    { tipo: "imagen", src: "assets/img/61.png"},
+    { tipo: "imagen", src: "assets/img/62.png"},
+    { tipo: "imagen", src: "assets/img/63.png"},
+    { tipo: "imagen", src: "assets/img/64.png"},
+    { tipo: "imagen", src: "assets/img/65.png"},
+    { tipo: "imagen", src: "assets/img/66.png"},
+    { tipo: "imagen", src: "assets/img/67.png"},
+    { tipo: "imagen", src: "assets/img/68.png"},
+    { tipo: "imagen", src: "assets/img/69.png"},
+    { tipo: "imagen", src: "assets/img/70.png"},
+    { tipo: "imagen", src: "assets/img/71.png"},
+    { tipo: "imagen", src: "assets/img/72.png"},
+    { tipo: "imagen", src: "assets/img/73.png"},
+    { tipo: "imagen", src: "assets/img/74.png"},
+    { tipo: "imagen", src: "assets/img/75.png"},
+    { tipo: "imagen", src: "assets/img/76.png"},
+    { tipo: "imagen", src: "assets/img/77.png"},
+    { tipo: "imagen", src: "assets/img/78.png"},
+    { tipo: "imagen", src: "assets/img/79.png"},
+    { tipo: "imagen", src: "assets/img/80.png"},
+    { tipo: "imagen", src: "assets/img/81.png"},
+    { tipo: "imagen", src: "assets/img/82.png"},
+    { tipo: "imagen", src: "assets/img/83.png"},
+    { tipo: "imagen", src: "assets/img/84.png"},
+    { tipo: "imagen", src: "assets/img/85.png"},
+    { tipo: "imagen", src: "assets/img/86.png"},
+    { tipo: "imagen", src: "assets/img/87.png"},
+    { tipo: "imagen", src: "assets/img/88.png"},
+    { tipo: "imagen", src: "assets/img/89.png"},
+    { tipo: "imagen", src: "assets/img/90.png"},
+    { tipo: "imagen", src: "assets/img/91.png"},
+    { tipo: "imagen", src: "assets/img/92.png"},
+    { tipo: "imagen", src: "assets/img/93.png"},
+    { tipo: "imagen", src: "assets/img/94.png"},
+    { tipo: "imagen", src: "assets/img/95.png"},
+    { tipo: "imagen", src: "assets/img/96.png"},
+    { tipo: "imagen", src: "assets/img/97.png"},
+    { tipo: "imagen", src: "assets/img/98.png"},
+    { tipo: "imagen", src: "assets/img/99.png"},
+    { tipo: "imagen", src: "assets/img/100.png"},
+    { tipo: "imagen", src: "assets/img/101.png"},
+    { tipo: "imagen", src: "assets/img/102.png"},
+    { tipo: "imagen", src: "assets/img/103.png"},
+    { tipo: "imagen", src: "assets/img/104.png"},
+    { tipo: "imagen", src: "assets/img/105.png"},
+    { tipo: "imagen", src: "assets/img/106.png"},
+    { tipo: "imagen", src: "assets/img/107.png"},
+
+
+    { tipo: "video", src: "assets/video/video-1.mp4", poster: "assets/video/video-1.jpg", cat: "Animación" },
+    { tipo: "video", src: "assets/video/video-2.mp4", poster: "assets/video/video-2.jpg", cat: "Animación" },
+    { tipo: "video", src: "assets/video/video-3.mp4", poster: "assets/video/video-3.jpg", cat: "Animación" },
+    { tipo: "video", src: "assets/video/video-4.mp4", poster: "assets/video/video-4.jpg", cat: "Animación" },
+    { tipo: "video", src: "assets/video/video-5.mp4", poster: "assets/video/video-5.jpg", cat: "Animación" },
+    { tipo: "video", src: "assets/video/Video6.mp4", poster: "", cat: "Arquitectura", titulo: "obra_recorrido" },
+    { tipo: "modelo", src: "assets/models/Casa.glb", cat: "Arquitectura", titulo: "obra_casa", desc: "obra_casa_desc" },
+  ],
+};
+
+/* ============================================================
+   TEXTOS · ESPAÑOL / ENGLISH   (aquí se editan TODOS los textos)
+   ============================================================
+   Cada línea es:   clave: ["Español", "English"],
+   • Para corregir algo: cambia el texto entre comillas (izquierda = español, derecha = inglés).
+   • No cambies la clave (lo de la izquierda de los dos puntos) de las líneas existentes.
+   • Para agregar una frase nueva: copia una línea, cambia la clave y los dos textos, y en el
+     HTML escribe  <span data-t="tu_clave">Texto</span>  donde quieras que aparezca.
+   • El texto que ves escrito dentro del HTML es solo un respaldo: lo que manda es esta lista.
+   ============================================================ */
+const TEXTOS = {
+  "titulo_pagina": ["4RNU StudioO — Mundo interactivo", "4RNU Studio — Interactive World"],
+  "meta_desc": ["Portafolio 3D interactivo de 4RNU Studio: explora el mundo, haz clic en cada trabajo y cotiza tu proyecto.", "Interactive 3D portfolio by 4RNU Studio: explore the world, click on each piece of work and get a quote for your project."],
+  "mundo_aria": ["Mundo interactivo con los trabajos de 4RNU Studio", "Interactive world with the work of 4RNU Studio"],
+  "logo_alt": ["Logotipo de 4RNU Studio", "4RNU Studio logo"],
+  "nav_servicios": ["Servicios", "Services"],
+  "nav_sobre_mi": ["Sobre mí", "About me"],
+  "contacto": ["Contacto", "Contact"],
+  "lema": ["Generalista 3D", "3D Generalist"],
+  "hero_titulo": ["Modelado <span class='hl'>3D</span> para proyectos visuales y videojuegos", "<span class='hl'>3D</span> modeling for visual projects and video games"],
+  "hero_sub": ["Creacion de entornos, personajes, props y animación listos para Unreal, Unity, Arquitectura o Renderss. Cotiza tu proyecto o ideas a realizar.", "Environments, characters, props and animation ready for Unreal, Unity, architecture or renders. Get a quote for your project or the ideas you want to bring to life."],
+  "stat_anios": ["Años de experiencia", "Years of experience"],
+  "especialidades": ["Especialidades", "Specialties"],
+  "stat_original": ["Arte original", "Original art"],
+  "btn_cotizar": ["Cotizar un proyecto", "Get a quote"],
+  "btn_info": ["Ver información", "More info"],
+  "pista": ["🖱️ Arrastra para girar · rueda para zoom · clic derecho para moverte · clic en una pieza para ampliarla", "🖱️ Drag to rotate · scroll to zoom · right-click to move · click a piece to enlarge it"],
+  "musica": ["Música de fondo", "Background music"],
+  "volumen": ["Volumen de la música", "Music volume"],
+  "redes_pedidos": ["Redes sociales y pedidos", "Social media and orders"],
+  "cotizar_corto": ["Cotizar", "Quote"],
+  "cotizar_hacer": ["Cotizar / Hacer pedido", "Quote / Place an order"],
+  "cerrar": ["Cerrar", "Close"],
+  "cotizar_pieza": ["Cotizar esta pieza", "Quote this piece"],
+  "contactar_tit": ["¿Cómo quieres contactar?", "How would you like to get in touch?"],
+  "contactar_sub": ["Elige el canal que prefieras para cotizar tu proyecto.", "Choose the channel you prefer to get a quote for your project."],
+  "info_generalista": ["Un generalista, todo el proceso", "One generalist, the whole process"],
+  "info_contacto": ["Escríbeme con una descripción de tu proyecto y tus referencias. Te respondo con una propuesta de alcance, tiempos y costos.", "Write to me with a description of your project and your references. I will reply with a proposal covering scope, timeline and costs."],
+  "modelo_cargando": ["Cargando modelo 3D…", "Loading 3D model…"],
+  "todos": ["Todos", "All"],
+  "cat_Animación": ["Animación", "Animation"],
+  "cat_Entornos": ["Entornos", "Environments"],
+  "cat_Personajes": ["Personajes", "Characters"],
+  "cat_Props": ["Props", "Props"],
+  "cat_Arquitectura": ["Arquitectura", "Architecture"],
+  "cat_Trabajo": ["Trabajo", "Work"],
+  "desc_Animación": ["Animaciones de personajes, props y cámaras para videojuegos, tráilers y redes sociales.", "Character, prop and camera animation for video games, trailers and social media."],
+  "desc_Entornos": ["Escenarios exteriores e interiores con iluminación y atmósfera, desde una habitación, cuevas hasta un pueblo completo.", "Outdoor and indoor scenes with lighting and atmosphere, from a single room or caves to an entire town."],
+  "desc_Personajes": ["Modelado y texturizado de personajes estilizados o realistas, listos para riggear y animar.", "Modeling and texturing of stylized or realistic characters, ready to rig and animate."],
+  "desc_Props": ["Objetos, armas, vehículos y piezas modulares optimizadas para motor.", "Objects, weapons, vehicles and modular pieces optimized for game engines."],
+  "desc_Arquitectura": ["Modelado 3D de espacios a partir de planos, con vistas y renders para presentar el proyecto, sea de arquitectura o inmobiliaria.", "3D modeling of spaces from floor plans, with views and renders to present the project, whether for architecture or real estate."],
+  "bio": ["4RNU Studio es mi centro de modelado 3D. Trabajo en Blender, Unreal Engine y Unity y cubro el proceso completo: del modelado, rig, el texturizado a la iluminación, la animación y la integración en el motor. He participado en videojuegos y en proyectos visuales de distintos tipos, siempre con la misma meta: que lo que se ve en pantalla luzca bien y funcione.", "4RNU Studio is my 3D modeling hub. I work in Blender, Unreal Engine and Unity and cover the whole process: modeling, rigging, texturing, lighting, animation and engine integration. I have worked on video games and on visual projects of many kinds, always with the same goal: what appears on screen should look good and work well."],
+  "cotizar_ig": ["Escribir por Instagram", "Message on Instagram"],
+  "cotizar_correo": ["Enviar correo (4rnu.studio@gmail.com)", "Send an email (4rnu.studio@gmail.com)"],
+  "cotizar_wa": ["WhatsApp directo", "Chat on WhatsApp"],
+  "obra_recorrido": ["Recorrido arquitectónico", "Architectural walkthrough"],
+  "obra_casa": ["Casa 3D (interactivo)", "3D house (interactive)"],
+  "obra_casa_desc": ["Arrastra para girar y usa la rueda para hacer zoom.", "Drag to rotate and use the scroll wheel to zoom."],
+  "obra_generica": ["Trabajo de {cat} realizado por 4RNU Studio.", "{cat} work by 4RNU Studio."],
+  "obra_sin_cat": ["Trabajo realizado por 4RNU Studio.", "Work by 4RNU Studio."],
+  "ver_modelo": ["VER MODELO", "VIEW MODEL"],
+  "err_visor": ["No se pudo cargar el visor 3D.", "The 3D viewer could not be loaded."],
+  "err_modelo": ["Error al cargar el modelo.", "Error loading the model."],
+};
+let IDIOMA = 'es';
+const tr = k => TEXTOS[k] ? TEXTOS[k][IDIOMA === 'en' ? 1 : 0] : k;
+const nombreObra = t => t.titulo ? tr(t.titulo) : `${tr('cat_' + (t.cat || 'Trabajo'))} ${t._i + 1}`;
+function aplicarIdioma(l) {
+  IDIOMA = l;
+  document.documentElement.lang = l;
+  document.title = tr('titulo_pagina');
+  const md = document.querySelector('meta[name=description]'); if (md) md.content = tr('meta_desc');
+  document.getElementById('hero-eyebrow').textContent = `${CONFIG.marca} · ${tr('lema')}`;
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = tr(e.dataset.t); });
+  document.querySelectorAll('[data-t-html]').forEach(e => { e.innerHTML = tr(e.getAttribute('data-t-html')); });
+  ['aria-label', 'title', 'alt'].forEach(a => document.querySelectorAll(`[data-t-${a}]`).forEach(e => e.setAttribute(a, tr(e.getAttribute(`data-t-${a}`)))));
+  (window._redibujos || []).forEach(f => f());
+  document.getElementById('btn-idioma').textContent = l === 'en' ? 'ES' : 'EN';
+  try { localStorage.setItem('idioma', l); } catch (e) {}
+}
+
+/* ============================================================
+   LÓGICA DE LA PÁGINA (no es necesario editar más abajo)
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const CAT_COLOR = {};
+CONFIG.servicios.forEach(s => CAT_COLOR[s.nombre] = s.color);
+const CAT_DESC = new Proxy({}, { get: (_, n) => TEXTOS['desc_' + n] ? tr('desc_' + n) : undefined });
+
+/* índice de cada trabajo (para el popup y el clic) */
+CONFIG.trabajos.forEach((t, i) => t._i = i);
+
+/* ---------- Logos de software (esquina inferior derecha) ---------- */
+(function () {
+  const c = $('#logos-corner');
+  if (c && CONFIG.logos && CONFIG.logos.length) {
+    c.innerHTML = CONFIG.logos.map(l => {
+      const name = decodeURIComponent(l.split('/').pop()).replace(/\.[^.]+$/, '');
+      return `<span class="logo-chip" title="${name}"><img src="${encodeURI(l)}" alt="${name}"></span>`;
+    }).join('');
+  }
+})();
+
+/* ---------- Presentación (hero) ---------- */
+$('#hero-eyebrow').textContent = `${CONFIG.marca} · ${tr('lema')}`;
+$('#hero-stats').innerHTML = CONFIG.hero.stats.map(([n, l]) => `<div class="stat"><div class="n">${n}</div><div class="l" data-t="${l}">${tr(l)}</div></div>`).join('');
+
+/* ---------- Filtros de categoría + popup ---------- */
+const chips = {};
+(function () {
+  const wrap = $('#filtros');
+  const todo = document.createElement('button');
+  todo.type = 'button';
+  todo.className = 'chip active';
+  todo.dataset.t = 'todos'; todo.textContent = tr('todos');
+  wrap.appendChild(todo);
+  chips['Todos'] = todo;
+  CONFIG.servicios.forEach(s => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.dataset.t = 'cat_' + s.nombre; b.textContent = tr('cat_' + s.nombre);
+    wrap.appendChild(b);
+    chips[s.nombre] = b;
+  });
+  function s_color(n) { return CAT_COLOR[n] || '#cf8a4a'; }
+  function aplicar(nombre) {
+    Object.entries(chips).forEach(([k, el]) => {
+      el.classList.toggle('active', k === nombre);
+      if (k !== 'Todos') { el.style.background = (k === nombre) ? s_color(k) : ''; el.style.color = (k === nombre) ? '#0b0e12' : ''; }
+    });
+    if (window.filtrar) window.filtrar(nombre);
+  }
+  function abrirCategoria(nombre) {
+    $('#categoria-titulo').textContent = tr('cat_' + nombre);
+    $('#categoria-titulo').style.color = s_color(nombre);
+    $('#categoria-desc').textContent = CAT_DESC[nombre] || '';
+    const works = CONFIG.trabajos.filter(t => t.cat === nombre);
+    $('#categoria-grid').innerHTML = works.map(t => {
+      if (t.tipo === 'video') {
+        const poster = t.poster ? `<img src="${encodeURI(t.poster)}" alt="">` : '';
+        return `<button type="button" class="cat-item" data-i="${t._i}">${poster}<span class="pico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>`;
+      }
+      if (t.tipo === 'modelo') {
+        return `<button type="button" class="cat-item" data-i="${t._i}" style="background:${s_color(nombre)};color:#0b0e12;font:700 20px var(--bf)">3D</button>`;
+      }
+      return `<button type="button" class="cat-item" data-i="${t._i}"><img src="${encodeURI(t.src)}" alt="" loading="lazy"></button>`;
+    }).join('');
+    abrirModal($('#modal-categoria'));
+  }
+  $('#categoria-grid').addEventListener('click', e => {
+    const b = e.target.closest('.cat-item');
+    if (!b) return;
+    const t = CONFIG.trabajos[+b.dataset.i];
+    $('#modal-categoria').hidden = true;   // cierra la lista para que se vea la obra
+    if (t.tipo === 'modelo') abrirModelo(t); else abrirObra(t);
+  });
+  Object.entries(chips).forEach(([k, el]) => el.addEventListener('click', () => { aplicar(k); if (k !== 'Todos') abrirCategoria(k); }));
+})();
+
+/* ---------- Modal de información ---------- */
+(function () {
+  $('#info-tools').innerHTML = CONFIG.herramientas.map(t => `<span class="tool">${t}</span>`).join('');
+  $('#lista-servicios').innerHTML = CONFIG.servicios.map(s =>
+    `<div class="servicio"><b style="color:${s.color}" data-t="cat_${s.nombre}">${tr('cat_' + s.nombre)}</b><span data-t="desc_${s.nombre}">${tr('desc_' + s.nombre)}</span></div>`).join('');
+  const r = CONFIG.redes;
+  $('#info-links').innerHTML = `
+    <button class="dm" type="button" data-cotizar><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 8h12l1 13H5L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg> <span data-t="cotizar_hacer">Cotizar / Hacer pedido</span></button>
+    <a class="ig" href="${r.instagram}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.6" cy="6.4" r="1.15" fill="currentColor" stroke="none"/></svg> Instagram</a>
+    <a class="fl" href="${r.freelancer}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="7" width="19" height="13" rx="2.5"/><path d="M8.5 7V5.5a1.5 1.5 0 0 1 1.5-1.5h4a1.5 1.5 0 0 1 1.5 1.5V7"/></svg> Freelancer.com</a>
+    <a class="vg" href="${r.vgen}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2l2.1 6.3 6.3 2.1-6.3 2.1L12 19l-2.1-6.3L3.6 10.6l6.3-2.1z"/></svg> VGen</a>`;
+  document.querySelectorAll('[data-info]').forEach(btn => btn.addEventListener('click', () => abrirModal($('#modal-info'), btn.dataset.info)));
+  $('#btn-info').addEventListener('click', () => abrirModal($('#modal-info'), 'servicios'));
+})();
+
+/* ---------- Cotizar: elegir canal (Instagram / Email / WhatsApp) ---------- */
+(function () {
+  const r = CONFIG.redes;
+  $('#cotizar-links').innerHTML = `
+    <a class="ig" href="${r.dm}" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.6" cy="6.4" r="1.15" fill="currentColor" stroke="none"/></svg>
+      <span data-t="cotizar_ig">Escribir por Instagram</span>
+    </a>
+    <a class="fl" href="${r.email}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M3 6l9 7 9-7"/></svg>
+      <span data-t="cotizar_correo">Enviar correo (4rnu.studio@gmail.com)</span>
+    </a>
+    <a class="vg" href="${r.whatsapp}" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 20l1-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>
+      <span data-t="cotizar_wa">WhatsApp directo</span>
+    </a>`;
+  document.querySelectorAll('[data-cotizar]').forEach(el => el.addEventListener('click', () => { cerrarModales(); abrirModal($('#modal-cotizar')); }));
+})();
+
+/* ---------- Sonido al pasar por cuadros y botones ---------- */
+let _ctx = null;
+function blip() {
+  try {
+    _ctx = _ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (_ctx.state === 'suspended') _ctx.resume();
+    const o = _ctx.createOscillator(), g = _ctx.createGain();
+    o.type = 'sine'; o.frequency.value = 660;
+    g.gain.setValueAtTime(.07, _ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, _ctx.currentTime + .12);
+    o.connect(g); g.connect(_ctx.destination);
+    o.start(); o.stop(_ctx.currentTime + .12);
+  } catch (e) {}
+}
+document.addEventListener('pointerdown', () => { if (_ctx && _ctx.state === 'suspended') _ctx.resume(); });
+let _ultimoBlip = null;
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest('.btn, .chip, .cat-item, .rail-btn, .rail-cta, .icon-btn, .pill, .logo-chip, .music-btn');
+  if (el && el !== _ultimoBlip) { _ultimoBlip = el; blip(); }
+  else if (!el) _ultimoBlip = null;
+});
+
+/* ---------- Música de fondo (arranca encendida) ---------- */
+(function () {
+  const ctl = $('#music-ctl');
+  const btn = $('#music-btn');
+  const vol = $('#music-vol');
+  const audio = CONFIG.musica ? new Audio(CONFIG.musica) : null;
+  if (!audio) { if (ctl) ctl.style.display = 'none'; return; }
+  const v0 = CONFIG.volumenMusica != null ? CONFIG.volumenMusica : 0.5;
+  audio.loop = true; audio.volume = v0;
+  if (vol) vol.value = v0;
+  btn.addEventListener('click', () => {
+    if (audio.paused) { audio.play().then(() => btn.classList.add('on')).catch(() => {}); }
+    else { audio.pause(); btn.classList.remove('on'); }
+  });
+  if (vol) vol.addEventListener('input', () => { audio.volume = parseFloat(vol.value); });
+  function arrancar() { audio.play().then(() => btn.classList.add('on')).catch(() => {}); }
+  arrancar();
+  document.addEventListener('pointerdown', function unaVez() { arrancar(); document.removeEventListener('pointerdown', unaVez); });
+})();
+
+/* ---------- Modales: abrir/cerrar ---------- */
+function abrirModal(backdrop, seccion) {
+  backdrop.hidden = false;
+  document.body.style.overflow = 'hidden';
+  if (seccion) {
+    const target = $('#info-' + seccion) || backdrop.querySelector('.modal-section');
+    if (target) target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+}
+function cerrarModales() {
+  // detiene y quita el video de la obra para que no siga sonando
+  const media = $('#obra-media');
+  if (media) {
+    const v = media.querySelector('video');
+    if (v) { try { v.pause(); } catch (e) {} }
+    media.innerHTML = '';
+  }
+  document.querySelectorAll('.backdrop').forEach(b => { b.hidden = true; });
+  document.body.style.overflow = '';
+}
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', cerrarModales));
+document.querySelectorAll('.backdrop').forEach(b => b.addEventListener('click', e => { if (e.target === b) cerrarModales(); }));
+addEventListener('keydown', e => { if (e.key === 'Escape') cerrarModales(); });
+
+/* ---------- Modal de obra (imagen / video) ---------- */
+function abrirObra(t) {
+  const cat = t.cat || 'Trabajo';
+  const color = CAT_COLOR[cat] || '#cf8a4a';
+  $('#obra-cat').textContent = tr('cat_' + cat);
+  $('#obra-cat').style.background = color;
+  $('#obra-titulo').textContent = nombreObra(t);
+  $('#obra-desc').textContent = t.desc ? tr(t.desc) : (CAT_DESC[cat] || (t.cat ? tr('obra_generica').replace('{cat}', tr('cat_' + cat)) : tr('obra_sin_cat')));
+  const media = $('#obra-media');
+  if (t.tipo === 'video') {
+    media.innerHTML = `<video controls autoplay loop muted playsinline src="${t.src}"></video>`;
+  } else {
+    media.innerHTML = `<img src="${t.src}" alt="${cat}">`;
+  }
+  abrirModal($('#modal-obra'));
+}
+
+/* ---------- Visor de modelo 3D (Casa) ---------- */
+let modeloViewer = null, modeloIniciado = false;
+function abrirModelo(t) {
+  abrirModal($('#modal-modelo'));
+  if (!window.THREE || !THREE.OrbitControls || !THREE.GLTFLoader) { $('#modelo-hint').textContent = tr('err_visor'); return; }
+  if (!modeloViewer) {
+    const canvas = $('#modelo-canvas');
+    modeloViewer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    modeloViewer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    modeloViewer.outputEncoding = THREE.sRGBEncoding;
+    const sc = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(45, 1, .1, 1000);
+    cam.position.set(0, 1, 6);
+    sc.add(new THREE.AmbientLight(0xffffff, .8));
+    const k = new THREE.DirectionalLight(0xffffff, 1.1); k.position.set(4, 6, 5); sc.add(k);
+    const rl = new THREE.DirectionalLight(0xffffff, .45); rl.position.set(-4, 2, -5); sc.add(rl);
+    const grp = new THREE.Group(); sc.add(grp);
+    const ctr = new THREE.OrbitControls(cam, canvas);
+    ctr.enableDamping = true; ctr.dampingFactor = .08; ctr.autoRotate = true; ctr.autoRotateSpeed = .8;
+    ctr.enablePan = false; ctr.minDistance = 1.5; ctr.maxDistance = 40;
+    let lastW = 0, lastH = 0;
+    function resize() {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h || (w === lastW && h === lastH)) return;
+      lastW = w; lastH = h;
+      modeloViewer.setSize(w, h, false);
+      cam.aspect = w / h; cam.updateProjectionMatrix();
+    }
+    (function loop() { requestAnimationFrame(loop); resize(); ctr.update(); modeloViewer.render(sc, cam); })();
+    modeloViewer._load = function (url) {
+      new THREE.GLTFLoader().load(url, gltf => {
+        while (grp.children.length) grp.remove(grp.children[0]);
+        const m = gltf.scene;
+        const box = new THREE.Box3().setFromObject(m);
+        const size = box.getSize(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z) || 1;
+        m.scale.setScalar(3.4 / maxDim);
+        m.updateMatrixWorld(true);
+        const b2 = new THREE.Box3().setFromObject(m);
+        m.position.sub(b2.getCenter(new THREE.Vector3()));
+        grp.add(m);
+        $('#modelo-hint').classList.add('oculto');
+      }, undefined, err => { console.error(err); $('#modelo-hint').textContent = tr('err_modelo'); });
+    };
+  }
+  if (!modeloIniciado) { modeloIniciado = true; modeloViewer._load(t.src); }
+}
+
+/* ============================================================
+   MUNDO 3D (fondo interactivo)
+   ============================================================ */
+if (window.THREE) {
+  const escena = new THREE.Scene();
+  const camara = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 500);
+  camara.position.set(0, innerWidth <= 900 ? 10 : 11, innerWidth <= 900 ? 55 : 38);
+  const renderizador = new THREE.WebGLRenderer({ canvas: $('#mundo'), antialias: true, alpha: true });
+  renderizador.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderizador.setSize(innerWidth, innerHeight);
+  renderizador.outputEncoding = THREE.sRGBEncoding;
+
+  const controles = new THREE.OrbitControls(camara, renderizador.domElement);
+  controles.enableDamping = true;
+  controles.dampingFactor = .06;
+  controles.target.set(0, innerWidth <= 900 ? 6 : 1, 0);
+  controles.minDistance = 10;
+  controles.maxDistance = 90;
+  controles.maxPolarAngle = Math.PI * .58;
+  controles.minPolarAngle = .15;
+  controles.autoRotate = false;
+  controles.enablePan = true;
+  controles.screenSpacePanning = true;
+
+  escena.add(new THREE.AmbientLight(0xffffff, .6));
+  const sol = new THREE.DirectionalLight(0xffffff, 1.1); sol.position.set(20, 40, 30); escena.add(sol);
+
+  /* Partículas */
+  const N = 600;
+  const P = new Float32Array(N * 3), PV = [];
+  for (let i = 0; i < N; i++) {
+    P.set([(Math.random() - .5) * 120, (Math.random() - .5) * 70, (Math.random() - .5) * 120], i * 3);
+    PV.push(.01 + Math.random() * .03);
+  }
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  escena.add(new THREE.Points(pg, new THREE.PointsMaterial({ size: .16, color: 0x9fb2ae, transparent: true, opacity: .6, depthWrite: false })));
+
+  /* Leviatán wireframe */
+  const leviMat = new THREE.MeshBasicMaterial({ wireframe: true, transparent: true, opacity: .3, color: 0x4faea4 });
+  const levi = new THREE.Group();
+  const curva = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0), new THREE.Vector3(2.4, 1, .5), new THREE.Vector3(4.6, -.3, -.6),
+    new THREE.Vector3(6.6, 1.2, .2), new THREE.Vector3(8, .1, .9), new THREE.Vector3(6.8, -1.1, -.3)
+  ]);
+  levi.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 90, .34, 8, false), leviMat));
+  const leviHead = new THREE.Mesh(new THREE.IcosahedronGeometry(.82, 0), leviMat);
+  leviHead.position.copy(curva.getPointAt(0)); levi.add(leviHead);
+  levi.position.set(-30, -6, -34); levi.scale.setScalar(1.6);
+  escena.add(levi);
+
+  /* Formas geométricas flotantes */
+  const wm = new THREE.MeshBasicMaterial({ wireframe: true, transparent: true, opacity: .12, color: 0x4faea4 });
+  [[-34, 14, -20, new THREE.IcosahedronGeometry(7, 1)], [30, -8, -26, new THREE.TorusKnotGeometry(4, 1, 90, 10)], [-24, -18, -30, new THREE.OctahedronGeometry(5)]]
+    .forEach(([x, y, z, G]) => { const m = new THREE.Mesh(G, wm); m.position.set(x, y, z); escena.add(m); });
+
+  /* Anillo de trabajos (desplazado a la derecha en escritorio, centrado en móvil) */
+  const DESPLAZO = innerWidth <= 900 ? 0 : 11;
+  const anillo = new THREE.Group();
+  anillo.position.set(DESPLAZO, 0, 0);
+  escena.add(anillo);
+
+  /* Logo 3D (Splash.glb) en el centro */
+  const centro = new THREE.Group();
+  anillo.add(centro);
+  const logoGrupo = new THREE.Group();
+  centro.add(logoGrupo);
+  if (THREE.GLTFLoader && CONFIG.logo3d) {
+    new THREE.GLTFLoader().load(CONFIG.logo3d, gltf => {
+      const m = gltf.scene;
+      const box = new THREE.Box3().setFromObject(m);
+      const size = box.getSize(new THREE.Vector3());
+      m.scale.setScalar((CONFIG.logoEscala || 7) / (Math.max(size.x, size.y, size.z) || 1));
+      m.updateMatrixWorld(true);
+      m.position.sub(new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()));
+      m.position.y += 1.5;
+      logoGrupo.add(m);
+    }, undefined, e => console.error(e));
+  }
+
+  /* ---- Pantallas flotantes (videos WIP) arriba del logo ---- */
+  const pantallas = new THREE.Group();
+  pantallas.position.set(0, CONFIG.pantallasY != null ? CONFIG.pantallasY : 9, 0);
+  centro.add(pantallas);
+  const texVideos = [];
+  const videos = CONFIG.trabajos.filter(t => t.tipo === 'video');
+  const N_PANTALLAS = Math.max(1, CONFIG.pantallasVideo != null ? CONFIG.pantallasVideo : 3);
+  videos.slice(0, N_PANTALLAS).forEach((v, i) => {
+    const video = document.createElement('video');
+    video.src = v.src;
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.setAttribute('playsinline', '');
+    video.play().catch(() => {});
+    const tex = new THREE.VideoTexture(video);
+    tex.minFilter = THREE.LinearFilter;
+    tex.encoding = THREE.sRGBEncoding;
+    texVideos.push(tex);
+    const TAM = 5.6;   // ← TAMAÑO de las pantallas de video (cambia este número)
+    const ANCHO = TAM * 0.8, ALTO = TAM, SEP = ANCHO + 0.7;
+    const marco = new THREE.Mesh(new THREE.PlaneGeometry(ANCHO + .3, ALTO + .3), new THREE.MeshBasicMaterial({ color: 0x0a0d10, side: THREE.DoubleSide }));
+    const pantalla = new THREE.Mesh(new THREE.PlaneGeometry(ANCHO, ALTO), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+    pantalla.position.z = .01;
+    const grp = new THREE.Group();
+    grp.add(marco, pantalla);
+    grp.position.set((i - (N_PANTALLAS - 1) / 2) * SEP, 0, 0);
+    pantallas.add(grp);
+  });
+
+  /* ---- Imágenes + modelos: anillos apilados ---- */
+  const RADIO = 18;
+  const POR_ANILLO = 18;
+  const cargador = new THREE.TextureLoader();
+  const tarjetas = [];
+  const filas = [];
+
+  const piezas = CONFIG.trabajos.filter(t => t.tipo !== 'video');
+  for (let r = 0; r < piezas.length; r += POR_ANILLO) {
+    const lote = piezas.slice(r, r + POR_ANILLO);
+    const fila = new THREE.Group();
+    fila.position.y = -filas.length * 8;
+    anillo.add(fila);
+    filas.push(fila);
+
+    lote.forEach((t, j) => {
+      const color = CAT_COLOR[t.cat] || '#cf8a4a';
+      const grupo = new THREE.Group();
+      const ang = (j / lote.length) * Math.PI * 2;
+      const baseY = Math.sin(j * 2.3) * 2.2;
+      grupo.position.set(Math.sin(ang) * RADIO, baseY, Math.cos(ang) * RADIO);
+      // Cuadro 3D delgado: imagen en ambas caras, canto de color
+      const LADO = CONFIG.tamanoCuadros || 3.3, GROSOR = 0.2;
+      const borde = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .9 });
+      const cara = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const caja = new THREE.Mesh(
+        new THREE.BoxGeometry(LADO, LADO, GROSOR),
+        [borde, borde, borde, borde, cara, cara]  // +x -x +y -y +z -z
+      );
+      grupo.add(caja);
+      const ponerMapa = tex => { cara.map = tex; cara.needsUpdate = true; };
+
+      if (t.tipo === 'modelo') {
+        // chip con texto "3D" (se redibuja al cambiar de idioma)
+        const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+        const g = cv.getContext('2d');
+        const tx = new THREE.CanvasTexture(cv);
+        const dibujar = () => {
+          g.fillStyle = color; g.fillRect(0, 0, 256, 256);
+          g.fillStyle = '#0b0e12'; g.font = '900 88px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText('3D', 128, 116);
+          g.font = '600 30px sans-serif'; g.fillText(tr('ver_modelo'), 128, 180);
+          tx.needsUpdate = true;
+        };
+        dibujar(); (window._redibujos = window._redibujos || []).push(dibujar);
+        ponerMapa(tx);
+      } else {
+        // placeholder visible siempre (aunque la imagen tarde o no cargue)
+        const ph = (function () {
+          const c = document.createElement('canvas'); c.width = c.height = 256;
+          const g = c.getContext('2d');
+          g.fillStyle = color; g.fillRect(0, 0, 256, 256);
+          g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 0, 256, 256);
+          g.fillStyle = '#fff'; g.font = '700 32px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText(t.cat, 128, 128);
+          return new THREE.CanvasTexture(c);
+        })();
+        ponerMapa(ph);
+        cargador.load(t.src, tex => { tex.encoding = THREE.sRGBEncoding; ponerMapa(tex); });
+      }
+      grupo.lookAt(0, baseY, 0);
+      grupo.userData = { t, baseY, i: t._i, color };
+      fila.add(grupo);
+      tarjetas.push(grupo);
+    });
+  }
+
+  /* ---- Raycasting: hover y clic ---- */
+  const rayo = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+  const tooltip = $('#tooltip');
+  let hoverGrupo = null, downX = 0, downY = 0, moved = 0;
+  const objetivo = tarjetas.map(g => g.children).flat();
+  function recoger(ev) {
+    mouse.x = (ev.clientX / innerWidth) * 2 - 1;
+    mouse.y = -(ev.clientY / innerHeight) * 2 + 1;
+    rayo.setFromCamera(mouse, camara);
+    const hit = rayo.intersectObjects(objetivo, false)[0];
+    return hit ? hit.object.parent : null;
+  }
+  renderizador.domElement.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; moved = 0; });
+  renderizador.domElement.addEventListener('pointermove', e => {
+    if (e.buttons) { moved += Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY); tooltip.style.display = 'none'; return; }
+    const g = recoger(e);
+    if (g && g !== hoverGrupo) {
+      hoverGrupo = g;
+      g.scale.setScalar(1.12);
+      renderizador.domElement.style.cursor = 'pointer';
+      tooltip.style.display = 'block';
+      tooltip.textContent = nombreObra(g.userData.t);
+      blip();
+    } else if (!g && hoverGrupo) {
+      hoverGrupo.scale.setScalar(1);
+      hoverGrupo = null;
+      renderizador.domElement.style.cursor = 'grab';
+      tooltip.style.display = 'none';
+    }
+    if (tooltip.style.display === 'block') {
+      tooltip.style.left = (e.clientX + 16) + 'px';
+      tooltip.style.top = (e.clientY + 16) + 'px';
+    }
+  });
+  renderizador.domElement.addEventListener('pointerup', e => {
+    if (moved < 6) {
+      const g = recoger(e);
+      if (g) {
+        const t = g.userData.t;
+        if (t.tipo === 'modelo') abrirModelo(t);
+        else abrirObra(t);
+      }
+    }
+  });
+
+  /* ---- Resaltado de categorías (sin transparencias) ---- */
+  window.filtrar = function (nombre) {
+    tarjetas.forEach(g => {
+      const coincide = nombre === 'Todos' || g.userData.t.cat === nombre;
+      const caja = g.children[0];
+      const mats = Array.isArray(caja.material) ? caja.material : [caja.material];
+      // solo los 4 cantos (bordes) cambian de color; la imagen queda intacta
+      for (let i = 0; i < 4 && i < mats.length; i++) {
+        if (mats[i]) mats[i].color.set(coincide ? 0xffffff : (g.userData.color || '#cf8a4a'));
+      }
+    });
+  };
+
+  /* ---- Bucle ---- */
+  const reloj = new THREE.Clock();
+  (function animar() {
+    requestAnimationFrame(animar);
+    const t = reloj.getElapsedTime();
+    controles.update();
+    // partículas
+    for (let i = 0; i < N; i++) { let y = P[i * 3 + 1] + PV[i]; if (y > 35) y = -35; P[i * 3 + 1] = y; }
+    pg.attributes.position.needsUpdate = true;
+    // leviatán
+    levi.rotation.y = t * .25; levi.rotation.x = Math.sin(t * .35) * .22;
+    levi.position.y = -6 + Math.sin(t * .6) * 1.4;
+    // logo central girando
+    logoGrupo.rotation.y = t * .4;
+    // anillos: alternan dirección de giro (0 → +, 1 → -, 2 → +, …)
+    filas.forEach((fila, idx) => { fila.rotation.y = t * .12 * (idx % 2 === 0 ? 1 : -1); });
+    // pantallas de video (WIP): actualizar textura y flotar
+    texVideos.forEach(tex => { if (tex.image && tex.image.readyState >= 2) tex.needsUpdate = true; });
+    pantallas.children.forEach((g, i) => { g.position.y = Math.sin(t * 1.4 + i * 1.2) * .3; });
+    // flotación de tarjetas
+    tarjetas.forEach(g => { g.position.y = g.userData.baseY + Math.sin(t * 1.2 + g.userData.i) * .35; });
+    renderizador.render(escena, camara);
+  })();
+
+  addEventListener('resize', () => {
+    camara.aspect = innerWidth / innerHeight;
+    camara.updateProjectionMatrix();
+    renderizador.setSize(innerWidth, innerHeight);
+  });
+}
+/* ============================================================
+   SELECTOR DE IDIOMA (popup al abrir la página)
+   ============================================================ */
+(function () {
+  const RECORDAR_ELECCION = false;   // ← true = no vuelve a preguntar si ya eligió idioma antes
+  const pop = document.getElementById('idioma-pop'), ui = document.querySelector('.ui');
+  let previo = null; try { previo = localStorage.getItem('idioma'); } catch (e) {}
+  const valido = l => l === 'es' || l === 'en';
+  aplicarIdioma(valido(previo) ? previo : 'es');   // el contenido queda listo detrás del popup
+  document.getElementById('btn-idioma').addEventListener('click', () => aplicarIdioma(IDIOMA === 'en' ? 'es' : 'en'));
+  if (RECORDAR_ELECCION && valido(previo)) { pop.hidden = true; return; }
+  ui.inert = true;
+  pop.querySelector('button').focus();
+  pop.addEventListener('click', e => {
+    const b = e.target.closest('[data-lang]'); if (!b) return;
+    aplicarIdioma(b.dataset.lang); pop.hidden = true; ui.inert = false;
+  });
+})();
+</script>
+</body>
+</html>

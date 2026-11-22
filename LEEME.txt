@@ -1,0 +1,41 @@
+Landing 4RNU Studio - proyecto editable
+
+COMO VER LA PAGINA
+1. Abre esta carpeta en Visual Studio Code (Archivo > Abrir carpeta).
+2. Instala la extension "Live Server".
+3. Clic derecho en index.html > "Open with Live Server".
+   (Con doble clic, el carrusel 3D y los modelos .glb no cargan.)
+   Sin Live Server: en esta carpeta ejecuta  python -m http.server  y abre http://localhost:8000
+
+COMO AÑADIR TRABAJOS (todo se edita al inicio del <script> de index.html)
+
+- IMAGENES (lista W): copia a assets/img y añade:
+     { "s": "assets/img/19.jpg", "c": "Personajes" }
+  "c" = seccion: Entornos, Personajes, Props o Planos.
+
+- VIDEOS (lista V): copia a assets/video y añade:
+     { "s": "assets/video/video-7.mp4", "p": "assets/video/video-7.jpg", "r": "16/9" }
+  "r" = "4/5" (vertical) o "16/9" (horizontal). "p" (portada) es opcional.
+  "c" = seccion (opcional): sin "c" va a Animacion; con "c": "Planos" va a planos.
+
+- MODELOS 3D (.glb) - Planos arquitectonicos (lista MODELS): copia a assets/models y añade:
+     { "s": "assets/models/MiCasa.glb", "n": "Mi Casa" }
+  Cada modelo aparece como un boton ("chip") bajo el visor; al hacer clic se carga
+  y se puede GIRAR arrastrando y hacer ZOOM con la rueda del mouse.
+  El logo 3D del inicio usa el archivo assets/models/Splash.glb (se gira solo).
+
+ENLACES DE REDES SOCIALES
+- Instagram (perfil):  busca "instagram.com/4rnu.studio"
+- Instagram (mensaje directo / cotizar):  busca "ig.me/m/4rnu.studio"
+- Freelancer:  busca "freelancer.com/u/ArnuStudio"
+- VGen:  busca "vgen.co/4rnuStudio"
+Estan en el header, la barra lateral, la seccion Contacto y el footer.
+
+COLORES
+Todos los colores estan al inicio del <style>, en :root
+(--bg fondo, --accent naranja, --wire alambrado 3D, --pc particulas, etc.).
+
+NOTA SOBRE LOS MODELOS .glb
+Splash.glb (66 MB) y Casa.glb (121 MB) son muy pesados. Tardan en descargarse.
+Para que la pagina cargue rapido, exporta versiones mas ligeras (menos poligonos,
+texturas mas pequenas o compresion Draco) y reemplaza los archivos con el mismo nombre.
